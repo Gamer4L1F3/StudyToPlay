@@ -1,6 +1,7 @@
 Study to Play turns studying into Terraria progression.
 
 Open the Study menu with the Study Menu key (default: P) or use /study.
-Answer questions to earn Energy, buy upgrades, and purchase a one-use Boss Permit before summoning a boss.
+Answer questions to earn Energy, improve your streak, and unlock upgrades.
+The optional Boss Permit currently records permit use only; it does not block or authorize actual boss summons.
 
-The question bank is editable in-game and stored per world.
+The question bank is editable in-game and shared across worlds on this tModLoader installation.

@@ -1,18 +1,15 @@
-using Terraria.ModLoader;
-using Terraria;
-using Terraria.ID;
-using Terraria.GameInput;
 using Microsoft.Xna.Framework.Input;
+using Terraria.ModLoader;
 
 namespace StudyToPlay;
 
 public class StudyToPlay : Mod
 {
-    internal static ModKeybind OpenMenuKeybind;
+    internal static ModKeybind OpenMenuKeybind { get; private set; }
 
     public override void Load()
     {
-        OpenMenuKeybind = KeybindLoader.RegisterKeybind(this, "Open Study Menu", Keys.P);
+        OpenMenuKeybind = KeybindLoader.RegisterKeybind(this, "OpenStudyMenu", Keys.P);
     }
 
     public override void Unload()
