@@ -1,5 +1,9 @@
+using Terraria;
+using Terraria.GameInput;
+using Terraria.ID;
 using Terraria.ModLoader;
 using Terraria.ModLoader.IO;
+using StudyToPlay.Common.UI;
 
 namespace StudyToPlay.Common.Players;
 
@@ -24,6 +28,15 @@ public class StudyPlayer : ModPlayer
         DoubleEnergy = false;
         ExtraInsight = false;
         HasBossPermit = false;
+    }
+
+    public override void ProcessTriggers(TriggersSet triggersSet)
+    {
+        if (Player.whoAmI != Main.myPlayer || Main.netMode != NetmodeID.SinglePlayer)
+            return;
+
+        if (global::StudyToPlay.StudyToPlay.OpenMenuKeybind?.JustPressed == true)
+            StudyUISystem.ToggleMenu();
     }
 
     public bool TrySpendEnergy(int amount)
