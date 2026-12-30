@@ -40,7 +40,7 @@ public static class StudyQuestionBank
         catch (Exception e)
         {
             Questions = StudyQuestion.CreateDefaults();
-            ModContent.GetInstance<StudyToPlay>().Logger.Warn(
+            ModContent.GetInstance<global::StudyToPlay.StudyToPlay>().Logger.Warn(
                 "Could not load the global question bank. Using defaults. " + e);
         }
     }
@@ -55,7 +55,7 @@ public static class StudyQuestionBank
         }
         catch (Exception e)
         {
-            ModContent.GetInstance<StudyToPlay>().Logger.Warn("Could not save the global question bank. " + e);
+            ModContent.GetInstance<global::StudyToPlay.StudyToPlay>().Logger.Warn("Could not save the global question bank. " + e);
             return false;
         }
     }
