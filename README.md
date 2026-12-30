@@ -13,6 +13,12 @@ A tModLoader 1.4.4 mod that turns studying into Terraria progression.
 - **Upgrades:** Double Energy (150 Energy) and Extra Insight (200 Energy).
 - **Boss Permit ledger:** purchase a permit for 100 Energy and mark it as used with /studyboss. This is bookkeeping only; it does not control boss summons.
 
+## Compatibility approach
+
+The mod has no required dependencies on other mods, does not replace vanilla content, and does not patch global item, NPC, world-generation, or combat methods. Its player data is stored through tModLoader's ModPlayer save system, its keybind is registered under this mod's namespace, and its custom interface uses a uniquely named UI layer. The menu is currently single-player only; multiplayer UI and progression synchronization have not been implemented.
+
+The /study and /studyboss command names are intentionally short. tModLoader supports multiple mods defining the same command; when a name is ambiguous, use the mod-qualified form, such as /StudyToPlay:study or /StudyToPlay:studyboss.
+
 ## Global question bank storage
 
 The mod manages its own file at ModConfigs/StudyToPlay_Questions.json inside the active tModLoader save directory. You do not need to edit this file: all question creation and management is done in-game. The bank is shared between worlds using that same save directory.
