@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
+using Newtonsoft.Json;
 using Terraria;
 using Terraria.ModLoader;
 using StudyToPlay.Common.UI;
@@ -15,7 +15,6 @@ namespace StudyToPlay.Common.Systems;
 /// </summary>
 public static class StudyQuestionBank
 {
-    private static readonly JsonSerializerOptions JsonOptions = new() { WriteIndented = true };
     private static string ConfigDirectory => Path.Combine(Main.SavePath, "ModConfigs");
     private static string FilePath => Path.Combine(ConfigDirectory, "StudyToPlay_Questions.json");
 
@@ -29,7 +28,7 @@ public static class StudyQuestionBank
 
             if (File.Exists(FilePath))
             {
-                var loaded = JsonSerializer.Deserialize<List<StudyQuestion>>(File.ReadAllText(FilePath), JsonOptions);
+                var loaded = JsonConvert.DeserializeObject<List<StudyQuestion>>(File.ReadAllText(FilePath));
                 Questions = Sanitize(loaded);
             }
             else
@@ -51,7 +50,7 @@ public static class StudyQuestionBank
         try
         {
             Directory.CreateDirectory(ConfigDirectory);
-            File.WriteAllText(FilePath, JsonSerializer.Serialize(Questions, JsonOptions));
+            File.WriteAllText(FilePath, JsonConvert.SerializeObject(Questions, Formatting.Indented));
             return true;
         }
         catch (Exception e)
