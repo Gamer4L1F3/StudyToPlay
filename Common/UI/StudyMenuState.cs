@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
+using Terraria.GameInput;
 using System;
 using StudyToPlay.Common.Players;
 using StudyToPlay.Common.Systems;
@@ -23,6 +24,15 @@ public class StudyMenuState : UIState
     private bool editingExisting;
 
     public override void OnInitialize() => BuildMainMenu();
+
+    public override void Update(GameTime gameTime)
+    {
+        base.Update(gameTime);
+
+        // Prevent clicks on the menu panel from also using items or interacting with tiles.
+        if (panel != null && panel.ContainsPoint(Main.MouseScreen) && !PlayerInput.IgnoreMouseInterface)
+            Main.LocalPlayer.mouseInterface = true;
+    }
 
     private void PreparePanel(string heading)
     {
