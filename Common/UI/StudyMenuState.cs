@@ -2,7 +2,6 @@ using Microsoft.Xna.Framework;
 using Terraria;
 using Terraria.GameContent.UI.Elements;
 using Terraria.UI;
-using Terraria.ModLoader;
 using System;
 using StudyToPlay.Common.Players;
 using StudyToPlay.Common.Systems;
@@ -13,13 +12,13 @@ public class StudyMenuState : UIState
 {
     private UIPanel panel;
     private int questionIndex;
-    private bool editorMode;
     private UITextBox promptInput;
     private UITextBox answer1Input;
     private UITextBox answer2Input;
     private UITextBox answer3Input;
     private UITextBox answer4Input;
     private UITextBox categoryInput;
+    private UIText selectedCorrectAnswerText;
     private int selectedCorrectAnswer;
     private bool editingExisting;
 
@@ -63,7 +62,6 @@ public class StudyMenuState : UIState
 
     private void BuildMainMenu()
     {
-        editorMode = false;
         PreparePanel("STUDY TO PLAY");
         var player = Main.LocalPlayer.GetModPlayer<StudyPlayer>();
         AddText($"Energy: {player.Energy}     Insight: {player.Insight}     Streak: {player.StudyStreak}", 22, 52);
@@ -74,14 +72,24 @@ public class StudyMenuState : UIState
             questionIndex = Math.Clamp(questionIndex, 0, StudySystem.Questions.Count - 1);
             var q = StudySystem.Questions[questionIndex];
             AddText($"Question {questionIndex + 1}: [{q.Category}] {q.Prompt}", 22, 125, 610);
+
             for (int i = 0; i < 4; i++)
             {
                 int answer = i;
                 var label = $"{(char)('A' + i)}: {q.Answers[i]}";
                 AddButton(label, i % 2, 180 + (i / 2) * 55, () => Answer(answer), 295);
             }
-            AddButton("Previous", 0, 310, () => { questionIndex = (questionIndex - 1 + StudySystem.Questions.Count) % StudySystem.Questions.Count; BuildMainMenu(); });
-            AddButton("Next", 1, 310, () => { questionIndex = (questionIndex + 1) % StudySystem.Questions.Count; BuildMainMenu(); });
+
+            AddButton("Previous", 0, 310, () =>
+            {
+                questionIndex = (questionIndex - 1 + StudySystem.Questions.Count) % StudySystem.Questions.Count;
+                BuildMainMenu();
+            });
+            AddButton("Next", 1, 310, () =>
+            {
+                questionIndex = (questionIndex + 1) % StudySystem.Questions.Count;
+                BuildMainMenu();
+            });
         }
         else
         {
@@ -90,23 +98,24 @@ public class StudyMenuState : UIState
 
         AddButton("Question Manager", 0, 380, BuildQuestionManager, 145);
         AddButton("Upgrades", 1, 380, BuyUpgrade, 145);
-        AddButton("Boss Permit: 100 Energy", 2, 380, BuyBossPermit, 145);
+        AddButton(player.HasBossPermit ? "Boss Permit: Ready" : "Buy Boss Permit", 2, 380, BuyBossPermit, 145);
         AddButton("Close", 3, 445, () => StudyUISystem.HideMenu(), 145);
     }
 
     private void BuildQuestionManager()
     {
-        editorMode = true;
         PreparePanel("GLOBAL QUESTION MANAGER");
-        AddText("Changes here are shared across every world on this computer.", 22, 50);
+        AddText("Changes here are shared across every world on this tModLoader installation.", 22, 50);
         AddText($"Saved questions: {StudySystem.Questions.Count}/500", 22, 78);
 
-        var listTop = 112;
+        const int listTop = 112;
         int start = Math.Max(0, Math.Min(questionIndex - 3, Math.Max(0, StudySystem.Questions.Count - 7)));
+
         for (int i = start; i < Math.Min(StudySystem.Questions.Count, start + 7); i++)
         {
             int index = i;
             var q = StudySystem.Questions[i];
+
             AddButton($"{i + 1}. {Shorten(q.Prompt, 34)}", 0, listTop + (i - start) * 43,
                 () => { questionIndex = index; BuildQuestionManager(); }, 450);
             AddButton("Edit", 3, listTop + (i - start) * 43,
@@ -151,9 +160,18 @@ public class StudyMenuState : UIState
         {
             int answer = i;
             AddButton($"Correct: {(char)('A' + i)}", i, 325,
-                () => { selectedCorrectAnswer = answer; RefreshCorrectAnswerButtons(); }, 145);
+                () =>
+                {
+                    selectedCorrectAnswer = answer;
+                    RefreshCorrectAnswerLabel();
+                }, 145);
         }
-        AddText("Selected correct answer: " + (char)('A' + selectedCorrectAnswer), 22, 372);
+
+        selectedCorrectAnswerText = new UIText($"Selected correct answer: {(char)('A' + selectedCorrectAnswer)}");
+        selectedCorrectAnswerText.Left.Set(22, 0);
+        selectedCorrectAnswerText.Top.Set(372, 0);
+        panel.Append(selectedCorrectAnswerText);
+
         AddButton("Save Question", 0, 425, SaveQuestion, 145);
         if (editingExisting)
             AddButton("Delete", 1, 425, DeleteQuestion, 145);
@@ -172,26 +190,39 @@ public class StudyMenuState : UIState
         return input;
     }
 
-    private void RefreshCorrectAnswerButtons()
+    private void RefreshCorrectAnswerLabel()
     {
-        Main.NewText("Correct answer set to " + (char)('A' + selectedCorrectAnswer) + ".");
+        selectedCorrectAnswerText?.SetText($"Selected correct answer: {(char)('A' + selectedCorrectAnswer)}");
     }
 
     private void SaveQuestion()
     {
         var prompt = promptInput.CurrentString.Trim();
-        var answers = new[] { answer1Input.CurrentString.Trim(), answer2Input.CurrentString.Trim(),
-            answer3Input.CurrentString.Trim(), answer4Input.CurrentString.Trim() };
+        var answers = new[]
+        {
+            answer1Input.CurrentString.Trim(),
+            answer2Input.CurrentString.Trim(),
+            answer3Input.CurrentString.Trim(),
+            answer4Input.CurrentString.Trim()
+        };
+
         if (string.IsNullOrWhiteSpace(prompt) || Array.Exists(answers, string.IsNullOrWhiteSpace))
         {
             Main.NewText("Fill in the question and all four answers first.");
             return;
         }
 
-        var category = string.IsNullOrWhiteSpace(categoryInput.CurrentString) ? "General" : categoryInput.CurrentString.Trim();
+        var category = string.IsNullOrWhiteSpace(categoryInput.CurrentString)
+            ? "General"
+            : categoryInput.CurrentString.Trim();
+
         var question = new StudyQuestion(prompt, answers, selectedCorrectAnswer, category);
+        bool saved;
+
         if (editingExisting)
-            StudyQuestionBank.Replace(questionIndex, question);
+        {
+            saved = StudyQuestionBank.Replace(questionIndex, question);
+        }
         else
         {
             if (StudySystem.Questions.Count >= 500)
@@ -199,16 +230,30 @@ public class StudyMenuState : UIState
                 Main.NewText("The global question bank is full (500 questions).");
                 return;
             }
-            StudyQuestionBank.Add(question);
-            questionIndex = StudySystem.Questions.Count - 1;
+
+            saved = StudyQuestionBank.Add(question);
+            if (saved)
+                questionIndex = StudySystem.Questions.Count - 1;
         }
+
+        if (!saved)
+        {
+            Main.NewText("The question could not be saved. Check the tModLoader log for the file error.");
+            return;
+        }
+
         Main.NewText("Question saved to your global question bank!");
         BuildQuestionManager();
     }
 
     private void DeleteQuestion()
     {
-        StudyQuestionBank.Delete(questionIndex);
+        if (!StudyQuestionBank.Delete(questionIndex))
+        {
+            Main.NewText("The question could not be deleted. Check the tModLoader log for the file error.");
+            return;
+        }
+
         questionIndex = Math.Max(0, questionIndex - 1);
         Main.NewText("Question deleted from the global bank.");
         BuildQuestionManager();
@@ -216,9 +261,12 @@ public class StudyMenuState : UIState
 
     private void Answer(int selected)
     {
-        if (StudySystem.Questions.Count == 0) return;
+        if (StudySystem.Questions.Count == 0)
+            return;
+
         var player = Main.LocalPlayer.GetModPlayer<StudyPlayer>();
         var q = StudySystem.Questions[questionIndex];
+
         if (selected == q.CorrectIndex)
         {
             player.RewardCorrectAnswer();
@@ -229,36 +277,66 @@ public class StudyMenuState : UIState
             player.RecordWrongAnswer();
             Main.NewText("Not quite! The correct answer was " + q.Answers[q.CorrectIndex] + ".");
         }
+
         BuildMainMenu();
     }
 
     private void BuyUpgrade()
     {
         var player = Main.LocalPlayer.GetModPlayer<StudyPlayer>();
+
         if (!player.DoubleEnergy)
         {
-            if (player.TrySpendEnergy(150)) { player.DoubleEnergy = true; Main.NewText("Upgrade unlocked: Double Energy!"); }
-            else Main.NewText("You need 150 Energy.");
+            if (player.TrySpendEnergy(150))
+            {
+                player.DoubleEnergy = true;
+                Main.NewText("Upgrade unlocked: Double Energy!");
+            }
+            else
+            {
+                Main.NewText("You need 150 Energy.");
+            }
         }
         else if (!player.ExtraInsight)
         {
-            if (player.TrySpendEnergy(200)) { player.ExtraInsight = true; Main.NewText("Upgrade unlocked: Extra Insight!"); }
-            else Main.NewText("You need 200 Energy.");
+            if (player.TrySpendEnergy(200))
+            {
+                player.ExtraInsight = true;
+                Main.NewText("Upgrade unlocked: Extra Insight!");
+            }
+            else
+            {
+                Main.NewText("You need 200 Energy.");
+            }
         }
-        else Main.NewText("All current upgrades unlocked!");
+        else
+        {
+            Main.NewText("All current upgrades unlocked!");
+        }
+
         BuildMainMenu();
     }
 
     private void BuyBossPermit()
     {
         var player = Main.LocalPlayer.GetModPlayer<StudyPlayer>();
-        if (StudySystem.BossPermitAvailable) { Main.NewText("A Boss Permit is already ready."); return; }
+
+        if (player.HasBossPermit)
+        {
+            Main.NewText("You already have a Boss Permit.");
+            return;
+        }
+
         if (player.TrySpendEnergy(100))
         {
-            StudySystem.BossPermitAvailable = true;
-            Main.NewText("Boss Permit purchased! Use /studyboss to consume it.");
+            player.HasBossPermit = true;
+            Main.NewText("Boss Permit purchased. Use /studyboss to record it as used; actual boss-summon enforcement is not implemented yet.");
         }
-        else Main.NewText("You need 100 Energy.");
+        else
+        {
+            Main.NewText("You need 100 Energy.");
+        }
+
         BuildMainMenu();
     }
 }
